@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dart</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dart">
+<meta name="theme-color" content="#121212">
+<meta name="claude:search" content="Dart-poengtavle for mobil med spillene 501 og 301 med double out, Cricket Around the World og 41 (halvering) for én til fem spillere. Du taster inn hver pil på et tastatur med dobbel, trippel, bull og bom, og appen regner poeng, bust, utgangsforslag, snitt og vinner. Lagrer statistikk for faste spillere. Mørk pub-stil med dartskive i rødt, grønt, svart og hvitt. Også kjent som dart scorer eller dart-kalkulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#121212;--panel:#1f1f1f;--line:#353535;--ink:#f5f5f5;--mute:#a8a8a8;--red:#e2312d;--green:#1f9a55;--cream:#efe6d2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:10px;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{display:grid;place-items:center;text-align:center;padding:28px 16px 4px;background:radial-gradient(circle at 50% 38%,#1d3a2b,var(--bg) 68%)}
+#board{width:min(64vw,270px);filter:drop-shadow(0 12px 28px #000)}
+h1{font:700 52px/1.05 'Barlow Condensed',sans-serif;margin:14px 0 0}
+.sub{color:var(--mute);margin:4px 0 0}
+.card{max-width:640px;margin:0 auto;padding:8px 16px 32px}
+h2{font:700 22px/1.2 'Barlow Condensed',sans-serif;margin:22px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--panel);border:1px solid var(--line);padding:8px 18px;font-weight:600}
+.chip.on{background:var(--red);border-color:var(--red)}
+.cnt .chip{min-width:52px}
+label{display:block;margin:10px 0;color:var(--mute);font-size:14px}
+input[type=text],input[type=number]{display:block;width:100%;font:16px Barlow,sans-serif;padding:10px 12px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;margin-top:4px}
+.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px}
+.chk input{width:22px;height:22px;accent-color:var(--red);flex:none}
+.note{color:var(--mute);font-size:14px;margin:8px 0 0}
+.go{width:100%;background:var(--green);font:700 24px 'Barlow Condensed',sans-serif;margin-top:24px;min-height:58px}
+.ghost{width:100%;background:transparent;border:1px solid var(--line);margin-top:10px;font-weight:600}
+</style>
+<main id="setup">
+  <div class="hero">
+    <svg id="board" viewBox="-122 -122 244 244" role="img" aria-label="Dartskive"></svg>
+    <h1>Dart</h1>
+    <p class="sub">501 · 301 · Cricket · Around the World · 41</p>
+  </div>
+  <section class="card">
+    <button id="resume" class="ghost" hidden>Fortsett pågående spill</button>
+    <h2>Spill</h2>
+    <div class="chips" id="games"></div>
+    <p class="note" id="x01opt">Double out: siste pil må treffe dobbel eller bull. Går du under 2 eller treffer 0 uten dobbel, blir det bust.</p>
+    <p class="note" id="halfopt" hidden>Halvering: én runde hver på 19, 18, Dobbel, 17, 41, Trippel, 20 og Bull. Treffer du ikke målet med noen av de tre pilene, halveres poengene dine. I 41-runden må alle tre pilene gi poeng og summen bli nøyaktig 41. Flest poeng vinner.</p>
+    <div id="atwopt" hidden>
+      <label>Start på tall (1–20)<input type="number" id="atwStart" min="1" max="20" inputmode="numeric"></label>
+      <label class="chk"><input type="checkbox" id="atwBull"> Avslutt på bull etter 20</label>
+      <label class="chk"><input type="checkbox" id="atwSkip"> Dobbel hopper 2 fram, trippel 3 fram</label>
+    </div>
+    <h2>Spillere</h2>
+    <div class="chips cnt" id="count"></div>
+    <div id="names"></div>
+    <button id="start" class="go">Start spill</button>
+    <h2>Statistikk</h2>
+    <p class="note" style="margin:0 0 10px">Lagres automatisk når et spillernavn er Petur eller Anders.</p>
+    <div class="chips" id="sg"></div>
+    <div id="stats" style="margin-top:10px"></div>
+    <p class="note" id="snote">Statistikken lagres på denne enheten.</p>
+    <button class="ghost" id="sreset">Nullstill statistikk</button>
+  </section>
+</main>
+
+<style>
+#play{max-width:1240px;margin:0 auto;padding:0 12px 16px}
+.top{display:flex;align-items:center;gap:12px;padding:10px 0}
+.top b{flex:1;font:700 24px/1.1 'Barlow Condensed',sans-serif}
+.top span{color:var(--mute);white-space:nowrap}
+.menu{background:var(--panel);padding:0 16px;font-weight:600}
+.lay{display:grid;gap:12px}
+@media(min-width:900px){.lay{grid-template-columns:minmax(0,1fr) 440px;align-items:start}}
+.pls{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.pl{background:var(--panel);border:2px solid transparent;border-radius:12px;padding:10px 12px}
+.pl.on{border-color:var(--red);background:#2a1816}
+.nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc{font:700 clamp(42px,11vw,68px)/1 'Barlow Condensed',sans-serif}
+.st{color:var(--mute);font-size:13px}
+.bar{height:6px;background:#333;border-radius:3px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green)}
+.tb{background:var(--panel);border-radius:12px;padding:12px;margin-top:12px}
+.tb .who{font:700 22px 'Barlow Condensed',sans-serif}
+.slots{display:flex;gap:8px;margin:8px 0}
+.slot{flex:1;height:50px;border-radius:8px;border:1px dashed #555;display:grid;place-items:center;font:700 24px 'Barlow Condensed',sans-serif}
+.slot.f{border:1px solid var(--line);background:#2c2c2c}
+.hint{color:var(--mute);font-size:15px}
+.hint b{color:var(--ink)}
+.co{color:#5fd38f;font:700 22px 'Barlow Condensed',sans-serif}
+.cr{width:100%;border-collapse:collapse;background:var(--panel);border-radius:12px;overflow:hidden;table-layout:fixed}
+.cr th,.cr td{padding:5px 4px;text-align:center;border-bottom:1px solid var(--line)}
+.cr th{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr th.on{color:#fff;background:var(--red)}
+.cr td.t{font:700 24px 'Barlow Condensed',sans-serif;width:56px;background:#181818}
+.cr tr.cl td.t{color:#666;text-decoration:line-through}
+.mk{font:700 26px/1 'Barlow Condensed',sans-serif}
+.mk3{color:#5fd38f}
+.cr .pts td{font:700 28px 'Barlow Condensed',sans-serif}
+.pad{background:#0a0a0a;border:1px solid #262626;border-radius:14px;padding:10px}
+.mods{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.grid.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+.pad button{background:#272727;font:700 24px 'Barlow Condensed',sans-serif;min-height:54px}
+.pad .mods button{font-size:19px}
+.mods button.on.d{background:var(--red)}
+.mods button.on.t{background:var(--green)}
+.pad.m2 .grid button,.pad.m2 .b25{background:#5c1d1a}
+.pad.m3 .grid button{background:#174a2e}
+.pad .bull{background:#7b1b18}
+.pad .miss{background:#3b3b3b;font-size:19px}
+.pad .undo{background:#4a4a4a;font-size:19px}
+.hr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.hr span{background:var(--panel);border-radius:8px;padding:4px 10px;font:700 18px 'Barlow Condensed',sans-serif;color:var(--mute)}
+.hr .on{background:var(--red);color:#fff}.hr .dn{text-decoration:line-through;opacity:.6}
+.sttab td{font-size:17px;font-weight:600}
+.sttab td.lb{text-align:start;color:var(--mute);font-weight:400;font-size:15px;width:44%}
+.atw-t{text-align:center;padding:6px 0 10px}
+.atw-t small{display:block;color:var(--mute);font-size:14px}
+.atw-t b{font:700 80px/1 'Barlow Condensed',sans-serif;color:var(--cream)}
+.atw .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.atw .grid button{min-height:70px}
+.atw .grid .h1{background:#2f4a3a}.atw .grid .h2{background:#5c1d1a}.atw .grid .h3{background:#174a2e}
+</style>
+<main id="play" hidden>
+  <div class="top"><button class="menu" id="menu">Meny</button><b id="title"></b><span id="round"></span></div>
+  <div class="lay">
+    <div><div id="sb"></div><div class="tb" id="tb"></div></div>
+    <div class="pad" id="pad"></div>
+  </div>
+</main>
+
+<style>
+#win{position:fixed;inset:0;background:#000d;display:grid;place-items:center;padding:16px;z-index:9}
+.box{background:var(--panel);border-radius:16px;padding:24px;max-width:420px;width:100%;text-align:center;border-top:6px solid var(--red)}
+.box h2{font-size:40px;margin:4px 0}
+.box p{color:var(--mute);margin:0 0 8px}
+.box .go{margin-top:14px}
+#toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:var(--red);color:#fff;font:700 40px 'Barlow Condensed',sans-serif;padding:8px 28px;border-radius:12px;pointer-events:none;opacity:0;transition:opacity .2s;z-index:8}
+#toast.show{opacity:1}
+</style>
+<div id="win" hidden><div class="box"><p id="wsub"></p><h2 id="wname"></h2><p id="wstat"></p>
+  <button class="go" id="again">Spill igjen</button>
+  <button class="ghost" id="wundo">Angre siste pil</button>
+  <button class="ghost" id="wmenu">Nytt oppsett</button></div></div>
+<div id="toast"></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GAMES=[['501','501'],['301','301'],['cricket','Cricket'],['atw','Around the World'],['half','41']];
+const HR=[{l:'19',t:19},{l:'18',t:18},{l:'Dobbel',t:'D'},{l:'17',t:17},{l:'41',t:41},{l:'Trippel',t:'T'},{l:'20',t:20},{l:'Bull',t:25}];
+function rpts(i,td){const R=HR[i].t;
+  if(R===41)return td.length===3&&td.every(d=>d[0]>0)&&td.reduce((a,d)=>a+d[0]*d[1],0)===41?41:0;
+  return td.reduce((a,[n,m])=>a+((R==='D'&&m===2)||(R==='T'&&m===3)||n===R?n*m:0),0)}
+const CT=[20,19,18,17,16,15,25];
+let st={setup:{game:'501',n:2,names:['Spiller 1','Spiller 2','Spiller 3','Spiller 4','Spiller 5'],atwStart:1,atwSkip:false,atwBull:true},S:null,hist:[]};
+let mod=1;
+const isX=g=>g==='501'||g==='301';
+const save=()=>{try{localStorage.setItem('dart-v1',JSON.stringify(st))}catch(e){}};
+
+/* dartskive */
+function drawBoard(){
+  const O=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+  const P=(r,a)=>[(r*Math.cos(a*Math.PI/180)).toFixed(2),(r*Math.sin(a*Math.PI/180)).toFixed(2)];
+  const seg=(r1,r2,a1,a2,f)=>{const[a,b]=P(r2,a1),[c,d]=P(r2,a2),[e,g]=P(r1,a2),[h,k]=P(r1,a1);return`<path d="M${a} ${b}A${r2} ${r2} 0 0 1 ${c} ${d}L${e} ${g}A${r1} ${r1} 0 0 0 ${h} ${k}Z" fill="${f}" stroke="#999" stroke-width=".3"/>`};
+  let s='<circle r="120" fill="#151515"/>';
+  O.forEach((n,i)=>{const c=-90+i*18,a1=c-9,a2=c+9,ev=i%2===0;
+    const sg=ev?'#151515':'#efe6d2',rg=ev?'#e2312d':'#1f9a55';
+    s+=seg(92,100,a1,a2,rg)+seg(62,92,a1,a2,sg)+seg(55,62,a1,a2,rg)+seg(10,55,a1,a2,sg);
+    const[x,y]=P(110,c);s+=`<text x="${x}" y="${y}" fill="#efe6d2" font-family="Barlow Condensed" font-weight="700" font-size="13" text-anchor="middle" dominant-baseline="central">${n}</text>`;});
+  s+='<circle r="10" fill="#1f9a55"/><circle r="4.5" fill="#e2312d"/>';
+  $('board').innerHTML=s;
+}
+
+/* oppsett */
+function renderSetup(){
+  const s=st.setup;
+  $('games').innerHTML=GAMES.map(([k,l])=>`<button class="chip${s.game===k?' on':''}" data-g="${k}">${l}</button>`).join('');
+  $('count').innerHTML=[1,2,3,4,5].map(c=>`<button class="chip${s.n===c?' on':''}" data-c="${c}">${c}</button>`).join('');
+  $('names').innerHTML=s.names.slice(0,s.n).map((nm,i)=>`<label>Spiller ${i+1}<input type="text" id="nm${i}" data-i="${i}" value="${esc(nm)}" maxlength="16" autocomplete="off"></label>`).join('');
+  $('x01opt').hidden=!isX(s.game);$('atwopt').hidden=s.game!=='atw';$('halfopt').hidden=s.game!=='half';
+  $('atwStart').value=s.atwStart;$('atwBull').checked=s.atwBull;$('atwSkip').checked=s.atwSkip;
+  $('resume').hidden=!(st.S&&st.S.winner==null);
+  renderStats();
+}
+function show(id){$('setup').hidden=id!=='setup';$('play').hidden=id!=='play';scrollTo(0,0)}
+
+/* statistikk for Petur og Anders */
+const TRACK=[['petur','Petur'],['anders','Anders']];
+let stats={petur:{},anders:{}},db=null,sg=null;
+const kk=n=>String(n).trim().toLowerCase();
+const saveLocal=()=>{try{localStorage.setItem('dart-stats',JSON.stringify(stats))}catch(e){}};
+try{const x=JSON.parse(localStorage.getItem('dart-stats'));if(x)TRACK.forEach(([k])=>{if(x[k])stats[k]=x[k]})}catch(e){}
+function saveStat(k){saveLocal();if(db)db.doc('stats/'+k).set(stats[k]).catch(()=>{})}
+async function initDb(){
+  try{db=await window.claude?.use?.('db')}catch(e){db=null}
+  if(!db)return;
+  $('snote').textContent='Statistikken lagres på kontoen din og vises på alle enheter der du er logget inn.';
+  TRACK.forEach(([k])=>db.doc('stats/'+k).onSnapshot(s=>{
+    if(s.exists){stats[k]=JSON.parse(JSON.stringify(s.data()));saveLocal();renderStats()}
+    else if(!s.metadata?.fromCache&&Object.keys(stats[k]).length)db.doc('stats/'+k).set(stats[k]).catch(()=>{});
+  },()=>{}));
+}
+function commit(){
+  const S=st.S;if(!S||S.winner==null||S.rec)return;S.rec=1;
+  const top=S.players[S.winner].score;
+  const won=i=>S.g==='half'?S.players[i].score===top:i===S.winner;
+  const ks=S.players.map(p=>kk(p.name));
+  const both=TRACK.every(([k])=>ks.includes(k));
+  S.players.forEach((p,i)=>{
+    const k=ks[i];if(!stats[k])return;
+    const g=stats[k][S.g]=stats[k][S.g]||{};
+    const inc=(f,v=1)=>g[f]=(g[f]||0)+v,mx=(f,v)=>{if(v>(g[f]||0))g[f]=v},mn=(f,v)=>{if(!g[f]||v<g[f])g[f]=v};
+    const w=won(i);
+    inc('played');if(w)inc('wins');inc('darts',p.darts);
+    if(isX(S.g)){inc('scored',p.scored);mx('best',p.best||0);inc('t180',p.t180||0);if(w){mx('co',p.co||0);mn('leg',p.darts)}}
+    else if(S.g==='cricket'){inc('marks',p.hits);if(w)mn('leg',p.darts)}
+    else if(S.g==='atw'){inc('hits',p.hits);if(p.idx>=S.seq.length)mn('leg',p.darts)}
+    else{inc('sum',p.score);mx('best',p.score)}
+    if(both){inc('h2h');if(w)inc('h2hw')}
+    saveStat(k);
+  });
+  sg=S.g;save();renderStats();
+}
+function renderStats(){
+  sg=sg||st.setup.game;
+  $('sg').innerHTML=GAMES.map(([k,l])=>`<button class="chip${sg===k?' on':''}" data-s="${k}">${l}</button>`).join('');
+  const G=TRACK.map(([k])=>(stats[k]||{})[sg]||{});
+  const f=(v,d=0)=>v==null||v===0||isNaN(v)?'–':(+v).toFixed(d);
+  const pct=(a,b)=>b?Math.round((a||0)/b*100)+' %':'–';
+  const rows=[['Spill',g=>f(g.played)],['Seire',g=>g.played?`${g.wins||0} (${pct(g.wins,g.played)})`:'–'],['Innbyrdes seire',g=>g.h2h?`${g.h2hw||0} av ${g.h2h}`:'–']];
+  if(isX(sg))rows.push(['Snitt (3 piler)',g=>g.darts?f(g.scored/g.darts*3,1):'–'],['Beste runde',g=>f(g.best)],['180',g=>f(g.t180)],['Høyeste utgang',g=>f(g.co)],['Raskeste leg (piler)',g=>f(g.leg)]);
+  else if(sg==='cricket')rows.push(['Merker per runde',g=>g.darts?f(g.marks/g.darts*3,2):'–'],['Raskeste seier (piler)',g=>f(g.leg)]);
+  else if(sg==='atw')rows.push(['Treffprosent',g=>pct(g.hits,g.darts)],['Raskeste runde (piler)',g=>f(g.leg)]);
+  else rows.push(['Beste poengsum',g=>f(g.best)],['Snitt poengsum',g=>g.played?f(g.sum/g.played):'–']);
+  $('stats').innerHTML=`<table class="cr sttab"><thead><tr><th></th>${TRACK.map(([,n])=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${rows.map(([l,fn])=>`<tr><td class="lb">${l}</td>${G.map(g=>`<td>${fn(g)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+function newGame(){
+  commit();
+  const s=st.setup,g=s.game,x=isX(g),seq=[];
+  for(let i=Math.min(20,Math.max(1,s.atwStart|0||1));i<=20;i++)seq.push(i);
+  if(s.atwBull)seq.push(25);
+  const players=s.names.slice(0,s.n).map((nm,i)=>{const m={};CT.forEach(t=>m[t]=0);return{name:nm.trim()||'Spiller '+(i+1),score:x?+g:0,marks:m,idx:0,darts:0,scored:0,hits:0}});
+  st.S={g,seq,skip:s.atwSkip,players,cur:0,turn:[],td:[],ts:x?+g:0,round:1,winner:null,last:null};
+  st.hist=[];mod=1;$('win').hidden=true;show('play');render();save();
+}
+
+/* utgangsforslag */
+const PD=[32,40,36,24,16,20,8,12,28,4,2,6,10,14,18,22,26,30,34,38,50];
+const dl=d=>d===50?'Bull':'D'+d/2;
+const one=v=>v<=0?null:(v<=20?'S'+v:v===25?'25':v%3===0&&v<=60?'T'+v/3:(v%2===0&&v<=40)||v===50?dl(v):null);
+function co2(r){for(const d of PD){const x=r-d;if(x>0){const o=one(x);if(o)return[o,dl(d)]}}return null}
+function co(r,k){
+  if(r>170||r<2||k<1)return null;
+  if(PD.includes(r))return[dl(r)];
+  if(k>=2){const c=co2(r);if(c)return c}
+  if(k>=3){for(let t=20;t>=1;t--){const c=co2(r-3*t);if(c)return['T'+t,...c]}
+    let c=co2(r-25);if(c)return['25',...c];c=co2(r-50);if(c)return['Bull',...c]}
+  return null;
+}
+
+/* spillogikk */
+const lab=(n,m)=>n===0?'Bom':n===25?(m===2?'Bull':'25'):(m===3?'T':m===2?'D':'')+n;
+function endTurn(bust){
+  const S=st.S,p=S.players[S.cur];
+  S.last={name:p.name,turn:S.turn.slice(),bust:!!bust,sum:isX(S.g)?(bust?0:S.ts-p.score):null};
+  if(isX(S.g)&&!bust){const s=S.ts-p.score;if(s>(p.best||0))p.best=s;if(s===180)p.t180=(p.t180||0)+1}
+  S.turn=[];S.cur=(S.cur+1)%S.players.length;if(S.cur===0)S.round++;
+  S.ts=S.players[S.cur].score;
+}
+function win(){const S=st.S;S.winner=S.cur;
+  if(isX(S.g)){const p=S.players[S.cur];if(S.ts>(p.best||0))p.best=S.ts;p.co=S.ts}S.last={name:S.players[S.cur].name,turn:S.turn.slice(),sum:isX(S.g)?S.ts:null};showWin()}
+function dart(n,m){
+  const S=st.S;if(!S||S.winner!=null)return;
+  st.hist.push(JSON.stringify(S));if(st.hist.length>400)st.hist.shift();
+  const p=S.players[S.cur];p.darts++;S.turn.push(lab(n,m));
+  if(isX(S.g)){
+    const v=n*m,ns=p.score-v;
+    if(ns<0||ns===1||(ns===0&&m!==2)){p.darts+=3-S.turn.length;p.scored-=S.ts-p.score;p.score=S.ts;endTurn(true);toast('Bust!')}
+    else{p.score=ns;p.scored+=v;if(ns===0)win();else if(S.turn.length===3)endTurn()}
+  }else if(S.g==='cricket'){
+    if(CT.includes(n)){
+      for(let k=0;k<m;k++){p.hits++;
+        if(p.marks[n]<3)p.marks[n]++;
+        else if(S.players.some(o=>o!==p&&o.marks[n]<3))p.score+=n;}
+    }
+    const closed=CT.every(t=>p.marks[t]>=3);
+    if(closed&&S.players.every(o=>o===p||p.score>=o.score))win();
+    else if(S.turn.length===3)endTurn();
+  }else if(S.g==='half'){
+    S.td=S.td||[];S.td.push([n,m]);
+    if(S.turn.length===3){
+      const ri=S.round-1,pts=rpts(ri,S.td),before=p.score,turn=S.turn.slice(),name=p.name;
+      p.score=pts>0?p.score+pts:Math.ceil(p.score/2);
+      if(pts>0)p.hits++;else toast('Halvert!');
+      endTurn();S.td=[];
+      S.last={name,turn,sum:null,half:pts>0?'+'+pts:'halvert '+before+' → '+p.score};
+      if(S.round>HR.length){let b=0;S.players.forEach((q,i)=>{if(q.score>S.players[b].score)b=i});S.winner=b;showWin()}
+    }
+  }else{
+    if(n){p.hits++;p.idx+=S.skip?m:1}
+    if(p.idx>=S.seq.length){p.idx=S.seq.length;win()}
+    else if(S.turn.length===3)endTurn();
+  }
+  mod=1;render();save();
+}
+function undo(){if(!st.hist.length)return;st.S=JSON.parse(st.hist.pop());mod=1;$('win').hidden=true;render();save()}
+let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),900)}
+
+/* visning */
+const mk=v=>v>=3?'<span class="mk mk3">⊗</span>':v===2?'<span class="mk">✕</span>':v===1?'<span class="mk">╱</span>':'';
+const avg=p=>p.darts?(p.scored/p.darts*3).toFixed(1):'0.0';
+function render(){
+  const S=st.S;if(!S)return;
+  const p=S.players[S.cur],left=3-S.turn.length;
+  const half=S.g==='half',ri=Math.min(S.round,HR.length)-1;
+  $('title').textContent=(GAMES.find(g=>g[0]===S.g)||[])[1]+(isX(S.g)?' · double out':half?' · halvering':'');
+  $('round').textContent=half?`Runde ${ri+1} av ${HR.length}`:'Runde '+S.round;
+  let sb='';
+  if(S.g==='cricket'){
+    sb=`<table class="cr"><thead><tr><th></th>${S.players.map((q,i)=>`<th class="${i===S.cur?'on':''}">${esc(q.name)}</th>`).join('')}</tr></thead><tbody>
+    <tr class="pts"><td class="t" style="font-size:14px;font-family:Barlow">Poeng</td>${S.players.map(q=>`<td>${q.score}</td>`).join('')}</tr>
+    ${CT.map(t=>`<tr class="${S.players.every(q=>q.marks[t]>=3)?'cl':''}"><td class="t">${t===25?'Bull':t}</td>${S.players.map(q=>`<td>${mk(q.marks[t])}</td>`).join('')}</tr>`).join('')}
+    </tbody></table>`;
+  }else if(half){
+    sb=`<div class="hr">${HR.map((r,i)=>`<span class="${i===ri?'on':i<ri?'dn':''}">${r.l}</span>`).join('')}</div><div class="pls">${S.players.map((q,i)=>`<div class="pl${i===S.cur?' on':''}"><div class="nm">${esc(q.name)}</div><div class="sc">${q.score}</div><div class="st">Treff i ${q.hits} runder</div></div>`).join('')}</div>`;
+  }else{
+    sb=`<div class="pls">${S.players.map((q,i)=>{
+      if(isX(S.g))return`<div class="pl${i===S.cur?' on':''}"><div class="nm">${esc(q.name)}</div><div class="sc">${q.score}</div><div class="st">Snitt ${avg(q)} · ${q.darts} piler</div></div>`;
+      const t=S.seq[Math.min(q.idx,S.seq.length-1)];
+      return`<div class="pl${i===S.cur?' on':''}"><div class="nm">${esc(q.name)}</div><div class="sc">${q.idx>=S.seq.length?'✓':t===25?'Bull':t}</div><div class="bar"><i style="width:${q.idx/S.seq.length*100}%"></i></div><div class="st">${q.idx} av ${S.seq.length} · ${q.darts} piler</div></div>`}).join('')}</div>`;
+  }
+  $('sb').innerHTML=sb;
+  let info='';
+  if(isX(S.g)){const c=co(p.score,left);info=c?`<div class="co">Ut: ${c.join(' · ')}</div>`:'';}
+  else if(half){const td=S.td||[],R=HR[ri];info=`<div class="hint">Mål: <b style="font-size:20px">${R.l}</b> · ${R.t===41?'sum så langt <b>'+td.reduce((a,d)=>a+d[0]*d[1],0)+'</b> av 41':'denne runden <b>'+rpts(ri,td)+'</b>'}</div>`}
+  else if(S.g==='cricket'){const mpr=p.darts?(p.hits/p.darts*3).toFixed(2):'0.00';info=`<div class="hint">Poeng <b>${p.score}</b> · Merker per runde <b>${mpr}</b></div>`}
+  const last=S.last?`<div class="hint">Forrige: <b>${esc(S.last.name)}</b> ${S.last.turn.map(esc).join(' ')}${S.last.bust?' — <b style="color:var(--red)">bust</b>':S.last.sum!=null?' = <b>'+S.last.sum+'</b>':S.last.half?' — <b>'+esc(S.last.half)+'</b>':''}</div>`:'';
+  $('tb').innerHTML=`<div class="who">${esc(p.name)} kaster</div><div class="slots">${[0,1,2].map(i=>`<div class="slot${S.turn[i]?' f':''}">${S.turn[i]?esc(S.turn[i]):''}</div>`).join('')}</div>${info}${last}`;
+  const pad=$('pad');pad.className='pad m'+mod;
+  const tail=`<div class="row"><button data-n="25" class="b25">25</button><button data-n="25" data-mm="2" class="bull">Bull</button><button data-n="0" class="miss">Bom</button><button id="undo" class="undo"${st.hist.length?'':' disabled'}>Angre</button></div>`;
+  const mods=`<div class="mods"><button data-m="2" class="d${mod===2?' on':''}">Dobbel</button><button data-m="3" class="t${mod===3?' on':''}">Trippel</button></div>`;
+  if(isX(S.g)||half){
+    pad.innerHTML=mods+`<div class="grid">${Array.from({length:20},(_,i)=>`<button data-n="${i+1}">${i+1}</button>`).join('')}</div>`+tail;
+  }else if(S.g==='cricket'){
+    pad.innerHTML=mods+`<div class="grid c3">${[20,19,18,17,16,15].map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div>`+tail;
+  }else{
+    const t=S.seq[Math.min(p.idx,S.seq.length-1)],b=t===25;
+    pad.className='pad atw';
+    pad.innerHTML=`<div class="atw-t"><small>Mål</small><b>${b?'Bull':t}</b></div><div class="grid">
+      <button class="h1" data-n="${t}" data-mm="1">${b?'25':'Single'}</button><button class="h2" data-n="${t}" data-mm="2">${b?'Bull':'Dobbel'}</button><button class="h3" data-n="${t}" data-mm="3"${b?' disabled':''}>Trippel</button></div>
+      <div class="row" style="grid-template-columns:1fr 1fr"><button data-n="0" class="miss">Bom</button><button id="undo" class="undo"${st.hist.length?'':' disabled'}>Angre</button></div>`;
+  }
+  if(S.winner!=null)showWin();
+}
+function showWin(){
+  const S=st.S,p=S.players[S.winner];
+  const tie=S.players.filter(q=>q.score===p.score);
+  $('wsub').textContent=S.players.length<2?'Ferdig!':S.g==='half'&&tie.length>1?'Uavgjort':'Vinner';
+  $('wname').textContent=S.g==='half'?tie.map(q=>q.name).join(' og '):p.name;
+  if(S.g==='half'){$('wstat').textContent=`${p.score} poeng · `+S.players.slice().sort((a,b)=>b.score-a.score).map(q=>q.name+' '+q.score).join(', ');$('win').hidden=false;return}
+  $('wstat').textContent=isX(S.g)?`${p.darts} piler · snitt ${avg(p)}${S.last&&S.last.turn?' · ut med '+S.last.turn[S.last.turn.length-1]:''}`
+    :S.g==='cricket'?`${p.score} poeng · ${p.darts} piler`:`${p.darts} piler · ${S.round} runder`;
+  $('win').hidden=false;
+}
+
+/* hendelser */
+$('games').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;st.setup.game=sg=b.dataset.g;renderSetup();save()};
+$('count').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;st.setup.n=+b.dataset.c;renderSetup();save()};
+$('names').oninput=e=>{const i=e.target.dataset.i;if(i!=null){st.setup.names[+i]=e.target.value;save()}};
+$('atwStart').oninput=e=>{const v=Math.min(20,Math.max(1,parseInt(e.target.value)||1));st.setup.atwStart=v;save()};
+$('atwBull').onchange=e=>{st.setup.atwBull=e.target.checked;save()};
+$('atwSkip').onchange=e=>{st.setup.atwSkip=e.target.checked;save()};
+$('start').onclick=newGame;
+$('resume').onclick=()=>{show('play');render()};
+$('menu').onclick=()=>{renderSetup();show('setup')};
+$('again').onclick=()=>{const S=st.S;if(S&&S.players.length>1){st.setup.names=st.setup.names.slice(1,st.setup.n).concat(st.setup.names[0],st.setup.names.slice(st.setup.n))}newGame()};
+$('wundo').onclick=undo;
+$('sg').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;sg=b.dataset.s;renderStats()};
+let rs=0;$('sreset').onclick=()=>{const b=$('sreset');
+  if(!rs){rs=1;b.textContent='Trykk igjen for å nullstille alt';setTimeout(()=>{rs=0;b.textContent='Nullstill statistikk'},4000);return}
+  rs=0;b.textContent='Nullstill statistikk';TRACK.forEach(([k])=>{stats[k]={};saveStat(k)});renderStats()};
+$('wmenu').onclick=()=>{commit();$('win').hidden=true;st.S=null;save();renderSetup();show('setup')};
+$('pad').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.m){const m=+b.dataset.m;mod=mod===m?1:m;render();return}
+  if(b.id==='undo'){undo();return}
+  if(b.dataset.n!=null){const n=+b.dataset.n;let m=b.dataset.mm?+b.dataset.mm:(n===0?1:mod);if(n===25)m=Math.min(m,2);dart(n,m)}};
+
+function boot(d){
+  if(d&&d.setup)st=d;
+  else{try{const x=JSON.parse(localStorage.getItem('dart-v1'));if(x&&x.setup)st=x}catch(e){}}
+  drawBoard();renderSetup();renderStats();initDb();
+  if(st.S&&st.S.winner==null){show('play');render()}else show('setup');
+}
+window.claude?.hot?.snapshot?.(()=>st);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
