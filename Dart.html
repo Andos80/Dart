@@ -314,7 +314,7 @@ function dart(n,m){
       if(S.round>S.hr.length){let b=0;S.players.forEach((q,i)=>{if(q.score>S.players[b].score)b=i});S.winner=b;showWin()}
     }
   }else{
-    if(n){p.hits++;p.idx+=S.skip?m:1}
+    if(n){p.hits++;p.idx+=S.skip&&!(n===20&&m===3&&S.seq.includes(25))?m:1}
     if(p.idx>=S.seq.length){p.idx=S.seq.length;win()}
     else if(S.turn.length===3)endTurn();
   }
