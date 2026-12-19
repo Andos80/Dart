@@ -1,2 +1,43 @@
-# Dart
-Dart
+# Dart – poengtavle
+
+En enkel app for å føre poeng i dart for 1–5 spillere. Én telefon fører poengene for alle.
+
+## Komme i gang
+
+1. Velg spill: **501**, **301**, **Cricket**, **Around the World** eller **41**.
+2. Velg antall spillere og skriv inn navnene.
+3. Trykk **Start spill**.
+
+Appen: https://andos80.github.io/Dart/Dart.html
+
+Tips: Legg appen på hjemskjermen (**Del → Legg til på Hjem-skjerm**), så åpnes den som en vanlig app.
+
+## Taste inn piler
+
+- Trykk på tallet pila traff. Traff den dobbel eller trippel, trykker du **Dobbel** eller **Trippel** først.
+- **25** er ytre bull, **Bull** er 50. **Bom** registrerer en bom.
+- **Angre** fjerner siste pil, også etter at noen har vunnet.
+- Etter tre piler går turen automatisk til neste spiller.
+
+## Spillene
+
+**501 / 301 (double out)**
+Tell ned til nøyaktig 0. Siste pil må treffe dobbel eller bull. Går du under 0, lander på 1 eller treffer 0 uten dobbel, blir det **bust**, og poengene settes tilbake til starten av runden. Appen foreslår utganger fra 170.
+
+**Cricket**
+Treff 15–20 og bull tre ganger hver for å lukke dem (dobbel = 2, trippel = 3). Treffer du et tall du har lukket og en motstander ikke har lukket, får du poeng. Den som først lukker alt og har like mange eller flere poeng, vinner.
+
+**Around the World**
+Treff tallene i rekkefølge fra starttallet opp til 20, og eventuelt bull til slutt. Starttallet og om dobbel/trippel hopper 2/3 fram, velges i oppsettet.
+
+**41 (halvering)**
+Velg om første runde er **15** eller **20**. Deretter én runde hver på 19, 18, Dobbel, 17, 41, Trippel, 20 og Bull. Du får poeng for det du treffer på målet. Bommer du med alle tre pilene, halveres poengene dine. I 41-runden må alle tre pilene gi poeng og summen være nøyaktig 41. Flest poeng etter bull vinner.
+
+## Statistikk
+
+Statistikk lagres automatisk for spillere som heter **Petur** eller **Anders** når et spill er ferdig. Du finner den under **Statistikk** på startsiden: seire, innbyrdes oppgjør, snitt, beste runde, 180, høyeste utgang og mer, for hvert spill.
+
+## Greit å vite
+
+- Et spill som ikke er ferdig, huskes til neste gang du åpner appen.
+- **Meny** tar deg tilbake til oppsettet uten å slette spillet. Trykk **Fortsett pågående spill** for å gå tilbake.

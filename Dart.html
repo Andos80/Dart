@@ -56,7 +56,7 @@ input[type=text],input[type=number]{display:block;width:100%;font:16px Barlow,sa
     <h2>Spill</h2>
     <div class="chips" id="games"></div>
     <p class="note" id="x01opt">Double out: siste pil må treffe dobbel eller bull. Går du under 2 eller treffer 0 uten dobbel, blir det bust.</p>
-    <p class="note" id="halfopt" hidden>Halvering: én runde hver på 19, 18, Dobbel, 17, 41, Trippel, 20 og Bull. Treffer du ikke målet med noen av de tre pilene, halveres poengene dine. I 41-runden må alle tre pilene gi poeng og summen bli nøyaktig 41. Flest poeng vinner.</p>
+    <div id="halfopt" hidden><label>Første runde</label><div class="chips" id="hstart"></div><p class="note">Halvering: én runde hver på første tall (15 eller 20), så 19, 18, Dobbel, 17, 41, Trippel, 20 og Bull. Treffer du ikke målet med noen av de tre pilene, halveres poengene dine. I 41-runden må alle tre pilene gi poeng og summen bli nøyaktig 41. Flest poeng vinner.</p></div>
     <div id="atwopt" hidden>
       <label>Start på tall (1–20)<input type="number" id="atwStart" min="1" max="20" inputmode="numeric"></label>
       <label class="chk"><input type="checkbox" id="atwBull"> Avslutt på bull etter 20</label>
@@ -163,11 +163,12 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GAMES=[['501','501'],['301','301'],['cricket','Cricket'],['atw','Around the World'],['half','41']];
 const HR=[{l:'19',t:19},{l:'18',t:18},{l:'Dobbel',t:'D'},{l:'17',t:17},{l:'41',t:41},{l:'Trippel',t:'T'},{l:'20',t:20},{l:'Bull',t:25}];
-function rpts(i,td){const R=HR[i].t;
+const hrs=()=>(st.S&&st.S.hr)||HR;
+function rpts(i,td){const R=hrs()[i].t;
   if(R===41)return td.length===3&&td.every(d=>d[0]>0)&&td.reduce((a,d)=>a+d[0]*d[1],0)===41?41:0;
   return td.reduce((a,[n,m])=>a+((R==='D'&&m===2)||(R==='T'&&m===3)||n===R?n*m:0),0)}
 const CT=[20,19,18,17,16,15,25];
-let st={setup:{game:'501',n:2,names:['Spiller 1','Spiller 2','Spiller 3','Spiller 4','Spiller 5'],atwStart:1,atwSkip:false,atwBull:true},S:null,hist:[]};
+let st={setup:{game:'501',n:2,names:['Spiller 1','Spiller 2','Spiller 3','Spiller 4','Spiller 5'],atwStart:1,atwSkip:false,atwBull:true,hStart:15},S:null,hist:[]};
 let mod=1;
 const isX=g=>g==='501'||g==='301';
 const save=()=>{try{localStorage.setItem('dart-v1',JSON.stringify(st))}catch(e){}};
@@ -192,7 +193,7 @@ function renderSetup(){
   $('games').innerHTML=GAMES.map(([k,l])=>`<button class="chip${s.game===k?' on':''}" data-g="${k}">${l}</button>`).join('');
   $('count').innerHTML=[1,2,3,4,5].map(c=>`<button class="chip${s.n===c?' on':''}" data-c="${c}">${c}</button>`).join('');
   $('names').innerHTML=s.names.slice(0,s.n).map((nm,i)=>`<label>Spiller ${i+1}<input type="text" id="nm${i}" data-i="${i}" value="${esc(nm)}" maxlength="16" autocomplete="off"></label>`).join('');
-  $('x01opt').hidden=!isX(s.game);$('atwopt').hidden=s.game!=='atw';$('halfopt').hidden=s.game!=='half';
+  $('x01opt').hidden=!isX(s.game);$('atwopt').hidden=s.game!=='atw';$('halfopt').hidden=s.game!=='half';$('hstart').innerHTML=[15,20].map(v=>`<button class="chip${(s.hStart||15)===v?' on':''}" data-h="${v}">${v}</button>`).join('');
   $('atwStart').value=s.atwStart;$('atwBull').checked=s.atwBull;$('atwSkip').checked=s.atwSkip;
   $('resume').hidden=!(st.S&&st.S.winner==null);
   renderStats();
@@ -256,7 +257,7 @@ function newGame(){
   for(let i=Math.min(20,Math.max(1,s.atwStart|0||1));i<=20;i++)seq.push(i);
   if(s.atwBull)seq.push(25);
   const players=s.names.slice(0,s.n).map((nm,i)=>{const m={};CT.forEach(t=>m[t]=0);return{name:nm.trim()||'Spiller '+(i+1),score:x?+g:0,marks:m,idx:0,darts:0,scored:0,hits:0}});
-  st.S={g,seq,skip:s.atwSkip,players,cur:0,turn:[],td:[],ts:x?+g:0,round:1,winner:null,last:null};
+  st.S={g,seq,skip:s.atwSkip,players,cur:0,turn:[],td:[],hr:[{l:String(s.hStart||15),t:s.hStart||15},...HR],ts:x?+g:0,round:1,winner:null,last:null};
   st.hist=[];mod=1;$('win').hidden=true;show('play');render();save();
 }
 
@@ -310,7 +311,7 @@ function dart(n,m){
       if(pts>0)p.hits++;else toast('Halvert!');
       endTurn();S.td=[];
       S.last={name,turn,sum:null,half:pts>0?'+'+pts:'halvert '+before+' → '+p.score};
-      if(S.round>HR.length){let b=0;S.players.forEach((q,i)=>{if(q.score>S.players[b].score)b=i});S.winner=b;showWin()}
+      if(S.round>S.hr.length){let b=0;S.players.forEach((q,i)=>{if(q.score>S.players[b].score)b=i});S.winner=b;showWin()}
     }
   }else{
     if(n){p.hits++;p.idx+=S.skip?m:1}
@@ -328,9 +329,9 @@ const avg=p=>p.darts?(p.scored/p.darts*3).toFixed(1):'0.0';
 function render(){
   const S=st.S;if(!S)return;
   const p=S.players[S.cur],left=3-S.turn.length;
-  const half=S.g==='half',ri=Math.min(S.round,HR.length)-1;
+  const half=S.g==='half',H=hrs(),ri=Math.min(S.round,H.length)-1;
   $('title').textContent=(GAMES.find(g=>g[0]===S.g)||[])[1]+(isX(S.g)?' · double out':half?' · halvering':'');
-  $('round').textContent=half?`Runde ${ri+1} av ${HR.length}`:'Runde '+S.round;
+  $('round').textContent=half?`Runde ${ri+1} av ${H.length}`:'Runde '+S.round;
   let sb='';
   if(S.g==='cricket'){
     sb=`<table class="cr"><thead><tr><th></th>${S.players.map((q,i)=>`<th class="${i===S.cur?'on':''}">${esc(q.name)}</th>`).join('')}</tr></thead><tbody>
@@ -338,7 +339,7 @@ function render(){
     ${CT.map(t=>`<tr class="${S.players.every(q=>q.marks[t]>=3)?'cl':''}"><td class="t">${t===25?'Bull':t}</td>${S.players.map(q=>`<td>${mk(q.marks[t])}</td>`).join('')}</tr>`).join('')}
     </tbody></table>`;
   }else if(half){
-    sb=`<div class="hr">${HR.map((r,i)=>`<span class="${i===ri?'on':i<ri?'dn':''}">${r.l}</span>`).join('')}</div><div class="pls">${S.players.map((q,i)=>`<div class="pl${i===S.cur?' on':''}"><div class="nm">${esc(q.name)}</div><div class="sc">${q.score}</div><div class="st">Treff i ${q.hits} runder</div></div>`).join('')}</div>`;
+    sb=`<div class="hr">${H.map((r,i)=>`<span class="${i===ri?'on':i<ri?'dn':''}">${r.l}</span>`).join('')}</div><div class="pls">${S.players.map((q,i)=>`<div class="pl${i===S.cur?' on':''}"><div class="nm">${esc(q.name)}</div><div class="sc">${q.score}</div><div class="st">Treff i ${q.hits} runder</div></div>`).join('')}</div>`;
   }else{
     sb=`<div class="pls">${S.players.map((q,i)=>{
       if(isX(S.g))return`<div class="pl${i===S.cur?' on':''}"><div class="nm">${esc(q.name)}</div><div class="sc">${q.score}</div><div class="st">Snitt ${avg(q)} · ${q.darts} piler</div></div>`;
@@ -348,7 +349,7 @@ function render(){
   $('sb').innerHTML=sb;
   let info='';
   if(isX(S.g)){const c=co(p.score,left);info=c?`<div class="co">Ut: ${c.join(' · ')}</div>`:'';}
-  else if(half){const td=S.td||[],R=HR[ri];info=`<div class="hint">Mål: <b style="font-size:20px">${R.l}</b> · ${R.t===41?'sum så langt <b>'+td.reduce((a,d)=>a+d[0]*d[1],0)+'</b> av 41':'denne runden <b>'+rpts(ri,td)+'</b>'}</div>`}
+  else if(half){const td=S.td||[],R=H[ri];info=`<div class="hint">Mål: <b style="font-size:20px">${R.l}</b> · ${R.t===41?'sum så langt <b>'+td.reduce((a,d)=>a+d[0]*d[1],0)+'</b> av 41':'denne runden <b>'+rpts(ri,td)+'</b>'}</div>`}
   else if(S.g==='cricket'){const mpr=p.darts?(p.hits/p.darts*3).toFixed(2):'0.00';info=`<div class="hint">Poeng <b>${p.score}</b> · Merker per runde <b>${mpr}</b></div>`}
   const last=S.last?`<div class="hint">Forrige: <b>${esc(S.last.name)}</b> ${S.last.turn.map(esc).join(' ')}${S.last.bust?' — <b style="color:var(--red)">bust</b>':S.last.sum!=null?' = <b>'+S.last.sum+'</b>':S.last.half?' — <b>'+esc(S.last.half)+'</b>':''}</div>`:'';
   $('tb').innerHTML=`<div class="who">${esc(p.name)} kaster</div><div class="slots">${[0,1,2].map(i=>`<div class="slot${S.turn[i]?' f':''}">${S.turn[i]?esc(S.turn[i]):''}</div>`).join('')}</div>${info}${last}`;
@@ -387,6 +388,7 @@ $('atwStart').oninput=e=>{const v=Math.min(20,Math.max(1,parseInt(e.target.value
 $('atwBull').onchange=e=>{st.setup.atwBull=e.target.checked;save()};
 $('atwSkip').onchange=e=>{st.setup.atwSkip=e.target.checked;save()};
 $('start').onclick=newGame;
+$('hstart').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;st.setup.hStart=+b.dataset.h;renderSetup();save()};
 $('resume').onclick=()=>{show('play');render()};
 $('menu').onclick=()=>{renderSetup();show('setup')};
 $('again').onclick=()=>{const S=st.S;if(S&&S.players.length>1){st.setup.names=st.setup.names.slice(1,st.setup.n).concat(st.setup.names[0],st.setup.names.slice(st.setup.n))}newGame()};
