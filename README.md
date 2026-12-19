@@ -30,8 +30,8 @@ Treff 15–20 og bull tre ganger hver for å lukke dem (dobbel = 2, trippel = 3)
 **Around the World**
 Treff tallene i rekkefølge fra starttallet opp til 20, og eventuelt bull til slutt. Starttallet og om dobbel/trippel hopper 2/3 fram, velges i oppsettet.
 
-**41 (halvering)**
-Velg om første runde er **15** eller **20**. Deretter én runde hver på 19, 18, Dobbel, 17, 41, Trippel, 20 og Bull. Du får poeng for det du treffer på målet. Bommer du med alle tre pilene, halveres poengene dine. I 41-runden må alle tre pilene gi poeng og summen være nøyaktig 41. Flest poeng etter bull vinner.
+**41**
+10 runder i fast rekkefølge: 15, 16, Dobbel, 17, 18, Trippel, 19, 41, 20, Bull. Bare treff på rundens mål teller, med vanlig verdi (dobbel = 2×, trippel = 3×). I Dobbel- og Trippel-runden teller alle dobler eller tripler. I Bull-runden teller både 25 og 50. I 41-runden må de tre pilene til sammen gi nøyaktig 41 (f.eks. 20 + 16 + 5), ellers blir det 0. Flest poeng etter 10 runder vinner, og like poeng gir delt plass. Vil dere spille med halvering ved bom, kan det slås på i oppsettet.
 
 ## Statistikk
 

@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#121212">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" type="image/png" href="icon.png">
-<meta name="claude:search" content="Dart-poengtavle for mobil med spillene 501 og 301 med double out, Cricket Around the World og 41 (halvering) for én til fem spillere. Du taster inn hver pil på et tastatur med dobbel, trippel, bull og bom, og appen regner poeng, bust, utgangsforslag, snitt og vinner. Lagrer statistikk for faste spillere. Mørk pub-stil med dartskive i rødt, grønt, svart og hvitt. Også kjent som dart scorer eller dart-kalkulator.">
+<meta name="claude:search" content="Dart-poengtavle for mobil med spillene 501 og 301 med double out, Cricket Around the World og 41 for én til fem spillere. Du taster inn hver pil på et tastatur med dobbel, trippel, bull og bom, og appen regner poeng, bust, utgangsforslag, snitt og vinner. Lagrer statistikk for faste spillere. Mørk pub-stil med dartskive i rødt, grønt, svart og hvitt. Også kjent som dart scorer eller dart-kalkulator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -56,7 +56,7 @@ input[type=text],input[type=number]{display:block;width:100%;font:16px Barlow,sa
     <h2>Spill</h2>
     <div class="chips" id="games"></div>
     <p class="note" id="x01opt">Double out: siste pil må treffe dobbel eller bull. Går du under 2 eller treffer 0 uten dobbel, blir det bust.</p>
-    <div id="halfopt" hidden><label>Første runde</label><div class="chips" id="hstart"></div><p class="note">Halvering: én runde hver på første tall (15 eller 20), så 19, 18, Dobbel, 17, 41, Trippel, 20 og Bull. Treffer du ikke målet med noen av de tre pilene, halveres poengene dine. I 41-runden må alle tre pilene gi poeng og summen bli nøyaktig 41. Flest poeng vinner.</p></div>
+    <div id="halfopt" hidden><p class="note">10 runder: 15, 16, Dobbel, 17, 18, Trippel, 19, 41, 20, Bull. Bare treff på målet teller, med vanlig verdi. I 41-runden må de tre pilene til sammen gi nøyaktig 41, ellers blir det 0. Flest poeng vinner.</p><label class="chk"><input type="checkbox" id="hHalf"> Halver poengene når du bommer på en runde</label></div>
     <div id="atwopt" hidden>
       <label>Start på tall (1–20)<input type="number" id="atwStart" min="1" max="20" inputmode="numeric"></label>
       <label class="chk"><input type="checkbox" id="atwBull"> Avslutt på bull etter 20</label>
@@ -162,13 +162,13 @@ input[type=text],input[type=number]{display:block;width:100%;font:16px Barlow,sa
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GAMES=[['501','501'],['301','301'],['cricket','Cricket'],['atw','Around the World'],['half','41']];
-const HR=[{l:'19',t:19},{l:'18',t:18},{l:'Dobbel',t:'D'},{l:'17',t:17},{l:'41',t:41},{l:'Trippel',t:'T'},{l:'20',t:20},{l:'Bull',t:25}];
+const HR=[{l:'15',t:15},{l:'16',t:16},{l:'Dobbel',t:'D'},{l:'17',t:17},{l:'18',t:18},{l:'Trippel',t:'T'},{l:'19',t:19},{l:'41',t:41},{l:'20',t:20},{l:'Bull',t:25}];
 const hrs=()=>(st.S&&st.S.hr)||HR;
 function rpts(i,td){const R=hrs()[i].t;
   if(R===41)return td.length===3&&td.every(d=>d[0]>0)&&td.reduce((a,d)=>a+d[0]*d[1],0)===41?41:0;
   return td.reduce((a,[n,m])=>a+((R==='D'&&m===2)||(R==='T'&&m===3)||n===R?n*m:0),0)}
 const CT=[20,19,18,17,16,15,25];
-let st={setup:{game:'501',n:2,names:['Spiller 1','Spiller 2','Spiller 3','Spiller 4','Spiller 5'],atwStart:1,atwSkip:false,atwBull:true,hStart:15},S:null,hist:[]};
+let st={setup:{game:'501',n:2,names:['Spiller 1','Spiller 2','Spiller 3','Spiller 4','Spiller 5'],atwStart:1,atwSkip:false,atwBull:true,hHalf:false},S:null,hist:[]};
 let mod=1;
 const isX=g=>g==='501'||g==='301';
 const save=()=>{try{localStorage.setItem('dart-v1',JSON.stringify(st))}catch(e){}};
@@ -193,7 +193,7 @@ function renderSetup(){
   $('games').innerHTML=GAMES.map(([k,l])=>`<button class="chip${s.game===k?' on':''}" data-g="${k}">${l}</button>`).join('');
   $('count').innerHTML=[1,2,3,4,5].map(c=>`<button class="chip${s.n===c?' on':''}" data-c="${c}">${c}</button>`).join('');
   $('names').innerHTML=s.names.slice(0,s.n).map((nm,i)=>`<label>Spiller ${i+1}<input type="text" id="nm${i}" data-i="${i}" value="${esc(nm)}" maxlength="16" autocomplete="off"></label>`).join('');
-  $('x01opt').hidden=!isX(s.game);$('atwopt').hidden=s.game!=='atw';$('halfopt').hidden=s.game!=='half';$('hstart').innerHTML=[15,20].map(v=>`<button class="chip${(s.hStart||15)===v?' on':''}" data-h="${v}">${v}</button>`).join('');
+  $('x01opt').hidden=!isX(s.game);$('atwopt').hidden=s.game!=='atw';$('halfopt').hidden=s.game!=='half';$('hHalf').checked=!!s.hHalf;
   $('atwStart').value=s.atwStart;$('atwBull').checked=s.atwBull;$('atwSkip').checked=s.atwSkip;
   $('resume').hidden=!(st.S&&st.S.winner==null);
   renderStats();
@@ -257,7 +257,7 @@ function newGame(){
   for(let i=Math.min(20,Math.max(1,s.atwStart|0||1));i<=20;i++)seq.push(i);
   if(s.atwBull)seq.push(25);
   const players=s.names.slice(0,s.n).map((nm,i)=>{const m={};CT.forEach(t=>m[t]=0);return{name:nm.trim()||'Spiller '+(i+1),score:x?+g:0,marks:m,idx:0,darts:0,scored:0,hits:0}});
-  st.S={g,seq,skip:s.atwSkip,players,cur:0,turn:[],td:[],hr:[{l:String(s.hStart||15),t:s.hStart||15},...HR],ts:x?+g:0,round:1,winner:null,last:null};
+  st.S={g,seq,skip:s.atwSkip,players,cur:0,turn:[],td:[],hr:HR,halve:!!s.hHalf,ts:x?+g:0,round:1,winner:null,last:null};
   st.hist=[];mod=1;$('win').hidden=true;show('play');render();save();
 }
 
@@ -307,10 +307,10 @@ function dart(n,m){
     S.td=S.td||[];S.td.push([n,m]);
     if(S.turn.length===3){
       const ri=S.round-1,pts=rpts(ri,S.td),before=p.score,turn=S.turn.slice(),name=p.name;
-      p.score=pts>0?p.score+pts:Math.ceil(p.score/2);
-      if(pts>0)p.hits++;else toast('Halvert!');
+      p.score=pts>0?p.score+pts:S.halve?Math.ceil(p.score/2):p.score;
+      if(pts>0)p.hits++;else toast(S.halve?'Halvert!':'0 poeng');
       endTurn();S.td=[];
-      S.last={name,turn,sum:null,half:pts>0?'+'+pts:'halvert '+before+' → '+p.score};
+      S.last={name,turn,sum:null,half:pts>0?'+'+pts:S.halve?'halvert '+before+' → '+p.score:'0 poeng'};
       if(S.round>S.hr.length){let b=0;S.players.forEach((q,i)=>{if(q.score>S.players[b].score)b=i});S.winner=b;showWin()}
     }
   }else{
@@ -330,7 +330,7 @@ function render(){
   const S=st.S;if(!S)return;
   const p=S.players[S.cur],left=3-S.turn.length;
   const half=S.g==='half',H=hrs(),ri=Math.min(S.round,H.length)-1;
-  $('title').textContent=(GAMES.find(g=>g[0]===S.g)||[])[1]+(isX(S.g)?' · double out':half?' · halvering':'');
+  $('title').textContent=(GAMES.find(g=>g[0]===S.g)||[])[1]+(isX(S.g)?' · double out':half&&S.halve?' · halvering':'');
   $('round').textContent=half?`Runde ${ri+1} av ${H.length}`:'Runde '+S.round;
   let sb='';
   if(S.g==='cricket'){
@@ -374,7 +374,7 @@ function showWin(){
   const tie=S.players.filter(q=>q.score===p.score);
   $('wsub').textContent=S.players.length<2?'Ferdig!':S.g==='half'&&tie.length>1?'Uavgjort':'Vinner';
   $('wname').textContent=S.g==='half'?tie.map(q=>q.name).join(' og '):p.name;
-  if(S.g==='half'){$('wstat').textContent=`${p.score} poeng · `+S.players.slice().sort((a,b)=>b.score-a.score).map(q=>q.name+' '+q.score).join(', ');$('win').hidden=false;return}
+  if(S.g==='half'){$('wstat').textContent=S.players.length<2?`${p.score} poeng`:S.players.slice().sort((a,b)=>b.score-a.score).map(q=>`${1+S.players.filter(o=>o.score>q.score).length}. ${q.name} ${q.score}`).join(' · ');$('win').hidden=false;return}
   $('wstat').textContent=isX(S.g)?`${p.darts} piler · snitt ${avg(p)}${S.last&&S.last.turn?' · ut med '+S.last.turn[S.last.turn.length-1]:''}`
     :S.g==='cricket'?`${p.score} poeng · ${p.darts} piler`:`${p.darts} piler · ${S.round} runder`;
   $('win').hidden=false;
@@ -388,7 +388,7 @@ $('atwStart').oninput=e=>{const v=Math.min(20,Math.max(1,parseInt(e.target.value
 $('atwBull').onchange=e=>{st.setup.atwBull=e.target.checked;save()};
 $('atwSkip').onchange=e=>{st.setup.atwSkip=e.target.checked;save()};
 $('start').onclick=newGame;
-$('hstart').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;st.setup.hStart=+b.dataset.h;renderSetup();save()};
+$('hHalf').onchange=e=>{st.setup.hHalf=e.target.checked;save()};
 $('resume').onclick=()=>{show('play');render()};
 $('menu').onclick=()=>{renderSetup();show('setup')};
 $('again').onclick=()=>{const S=st.S;if(S&&S.players.length>1){st.setup.names=st.setup.names.slice(1,st.setup.n).concat(st.setup.names[0],st.setup.names.slice(st.setup.n))}newGame()};
