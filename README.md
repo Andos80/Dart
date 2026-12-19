@@ -28,7 +28,7 @@ Tell ned til nøyaktig 0. Siste pil må treffe dobbel eller bull. Går du under 
 Treff 15–20 og bull tre ganger hver for å lukke dem (dobbel = 2, trippel = 3). Treffer du et tall du har lukket og en motstander ikke har lukket, får du poeng. Den som først lukker alt og har like mange eller flere poeng, vinner.
 
 **Around the World**
-Treff tallene i rekkefølge fra starttallet opp til 20, og eventuelt bull til slutt. Starttallet og om dobbel/trippel hopper 2/3 fram, velges i oppsettet.
+Treff tallene i rekkefølge fra starttallet opp til 20, og eventuelt bull til slutt. Treffer du dobbel, teller det som de to neste tallene, og trippel teller som de tre neste (f.eks. trippel 5 → neste mål er 8). Starttallet velges i oppsettet, og hoppingen kan slås av der.
 
 **41**
 10 runder i fast rekkefølge: 15, 16, Dobbel, 17, 18, Trippel, 19, 41, 20, Bull. Bare treff på rundens mål teller, med vanlig verdi (dobbel = 2×, trippel = 3×). I Dobbel- og Trippel-runden teller alle dobler eller tripler. I Bull-runden teller både 25 og 50. I 41-runden må de tre pilene til sammen gi nøyaktig 41 (f.eks. 20 + 16 + 5). Bommer du på en runde (eller ikke får nøyaktig 41), **halveres poengene dine** (oddetall rundes opp). Flest poeng etter 10 runder vinner, og like poeng gir delt plass. Halvering kan slås av i oppsettet.
